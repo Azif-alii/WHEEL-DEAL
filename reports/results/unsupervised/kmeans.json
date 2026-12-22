@@ -1,0 +1,25 @@
+{
+  "model": "kmeans",
+  "params": {
+    "n_clusters": 6,
+    "n_init": 10,
+    "random_state": 42,
+    "features": [
+      "vehicle_age",
+      "odometer",
+      "condition",
+      "mmr",
+      "sellingprice",
+      "mileage_per_year",
+      "seller_sales_count",
+      "is_premium_brand"
+    ]
+  },
+  "metrics": {
+    "silhouette_score_10k": 0.286,
+    "davies_bouldin_index": 1.2596,
+    "inertia": 1441554.97
+  },
+  "train_seconds": 0.94,
+  "n_rows_used": 438737
+}

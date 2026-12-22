@@ -1,0 +1,10 @@
+{
+  "model": "linear_regression",
+  "feature_set": "with_mmr",
+  "MAE": 973.39,
+  "RMSE": 1550.0381,
+  "R2": 0.974793,
+  "within_10pct": 0.676342,
+  "train_seconds": 3.02,
+  "n_train_rows": 438737
+}

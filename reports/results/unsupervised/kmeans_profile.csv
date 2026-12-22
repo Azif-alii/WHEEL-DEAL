@@ -1,0 +1,7 @@
+cluster,segment_name,size,share_pct,avg_sellingprice,avg_mmr,avg_vehicle_age,avg_odometer,avg_condition,avg_price_gap_pct,pct_premium_brand,avg_seller_sales,top_3_makes,top_3_bodies
+0,High-volume fleet / mega-seller newer cars,55300,12.6,13842.8,13942.48,2.78,42954.3,34.46,-0.62,1.4,18028.7,"nissan, ford, chevrolet","sedan, suv, hatchback"
+1,Older high-mileage luxury / premium cars,32338,7.37,8297.7,8421.78,9.36,111527.2,26.61,0.31,100.0,1308.0,"bmw, mercedes-benz, lexus","sedan, suv, convertible"
+2,Newer low-mileage luxury / high-value cars,51993,11.85,29611.73,29737.93,2.61,31392.4,36.45,-0.22,88.0,4127.6,"infiniti, bmw, mercedes-benz","sedan, suv, g sedan"
+3,Older high-mileage budget economy cars,107020,24.39,4607.21,4805.94,9.53,128612.0,22.72,-1.11,0.0,1592.5,"ford, chevrolet, toyota","sedan, suv, minivan"
+4,Mainstream newer low-mileage cars,140026,31.92,15772.09,15876.58,2.76,35327.7,33.61,-0.4,0.0,2449.3,"ford, chevrolet, toyota","sedan, suv, hatchback"
+5,Nearly new heavy-use cars (rental / commercial),52060,11.87,13955.37,14294.11,1.95,62560.2,31.92,-2.19,0.7,4021.9,"ford, chevrolet, dodge","sedan, suv, minivan"
