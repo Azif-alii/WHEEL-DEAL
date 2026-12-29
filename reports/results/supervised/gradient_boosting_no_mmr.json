@@ -1,0 +1,10 @@
+{
+  "model": "gradient_boosting",
+  "feature_set": "no_mmr",
+  "MAE": 1457.5507,
+  "RMSE": 2373.6955,
+  "R2": 0.940887,
+  "within_10pct": 0.541023,
+  "train_seconds": 24.1,
+  "n_train_rows": 438737
+}
