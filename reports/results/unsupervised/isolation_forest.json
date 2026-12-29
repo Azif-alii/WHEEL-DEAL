@@ -1,0 +1,27 @@
+{
+  "model": "isolation_forest",
+  "params": {
+    "n_estimators": 200,
+    "contamination": 0.01,
+    "random_state": 42,
+    "features": [
+      "vehicle_age",
+      "odometer",
+      "condition",
+      "mmr",
+      "sellingprice",
+      "mileage_per_year",
+      "seller_sales_count",
+      "is_premium_brand",
+      "price_gap_pct"
+    ]
+  },
+  "metrics": {
+    "n_flagged": 4388,
+    "anomaly_rate": 0.010001,
+    "mean_abs_price_gap_flagged": 70.49,
+    "mean_abs_price_gap_normal": 12.3
+  },
+  "train_seconds": 7.88,
+  "n_rows_used": 438737
+}

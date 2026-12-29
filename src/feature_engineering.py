@@ -1,122 +1,117 @@
 """Author: Muhammed Aslaf | Role: Feature Engineering | Project: WheelDeal
 
-Feature engineering module for the WheelDeal used car auction dataset.
-Reads cleaned auction records and adds time, age, usage, band, brand,
-seller, and analysis-only pricing-gap columns. Never modifies data/raw/.
+This file takes the cleaned auction dataset and creates 11 helpful new columns
+(features) for analysis and price prediction.
+It is written in simple, beginner-friendly Python and NEVER modifies data/raw/.
 """
 
-# Path helps build safe file paths across operating systems
 from pathlib import Path
-# pandas handles DataFrames, date conversion, binning, and grouping
 import pandas as pd
 
 
-# Luxury and premium car brands present in data/processed/car_prices_clean.csv
-PREMIUM_BRANDS = frozenset(
-    {
-        "acura",
-        "aston martin",
-        "audi",
-        "bentley",
-        "bmw",
-        "cadillac",
-        "ferrari",
-        "fisker",
-        "infiniti",
-        "jaguar",
-        "lamborghini",
-        "land rover",
-        "lexus",
-        "lincoln",
-        "lotus",
-        "maserati",
-        "mercedes-benz",
-        "porsche",
-        "rolls-royce",
-        "tesla",
-        "volvo",
-    }
-)
+# ==============================================================================
+# Simple Reference Lists
+# ==============================================================================
 
-# Columns that use the target (sellingprice) and must NEVER be fed into a prediction model
+# List of 21 luxury/premium brands in our dataset.
+PREMIUM_BRANDS = [
+    "acura",
+    "aston martin",
+    "audi",
+    "bentley",
+    "bmw",
+    "cadillac",
+    "ferrari",
+    "fisker",
+    "infiniti",
+    "jaguar",
+    "lamborghini",
+    "land rover",
+    "lexus",
+    "lincoln",
+    "lotus",
+    "maserati",
+    "mercedes-benz",
+    "porsche",
+    "rolls-royce",
+    "tesla",
+    "volvo",
+]
+
+# WARNING: These columns use sellingprice (the target we want to predict).
+# They are for EDA/charts ONLY. Never feed them into a prediction model!
 ANALYSIS_ONLY_COLUMNS = ["price_gap", "price_gap_pct"]
 
 
+# ==============================================================================
+# Helper Function for Condition Band
+# ==============================================================================
+
 def create_condition_band(condition_series):
-    """Group vehicle condition scores into poor, fair, good, and excellent bands.
+    """Group numeric condition scores into poor, fair, good, or excellent.
 
-    Purpose: Fix the mixed 1-5 and 11-49 Manheim scale solely when creating
-        condition_band (without altering the original condition column).
-    Inputs:
-        condition_series (pd.Series): Numeric condition scores (values 1-5 or 11-49).
-    Output:
-        pd.Series: String labels 'poor', 'fair', 'good', or 'excellent' for each row.
+    Why: The raw dataset mixes two condition scales: 1-5 and 11-49.
+    Before grouping, we multiply scores <= 5 by 10 so that a '5' becomes '50'
+    ('excellent') instead of wrongly falling into 'poor'.
     """
-    # Convert 1-5 scores onto the 10-50 scale so 5.0 maps to 50 ('excellent'), not 'poor'
-    cond_normalized = condition_series.where(condition_series > 5, condition_series * 10)
+    # Align 1-5 scores onto the 10-50 scale without changing the original column.
+    scaled_condition = condition_series.where(condition_series > 5, condition_series * 10)
 
-    # Cut normalized 10-50 scores into four equal-width Manheim grade bands
+    # Cut the 0-50 range into 4 easy-to-read labels.
     bands = pd.cut(
-        cond_normalized,
+        scaled_condition,
         bins=[0, 20, 30, 40, 51],
         labels=["poor", "fair", "good", "excellent"],
         right=False,
     )
-    # Return plain text labels instead of a rigid pandas Categorical
     return bands.astype(str)
 
 
-def add_features(df):
-    """Add engineered date, age, usage, band, brand, seller, and price-gap columns.
+# ==============================================================================
+# Main Feature Engineering Function (Creates 11 New Columns)
+# ==============================================================================
 
-    Purpose: Enrich the cleaned WheelDeal dataset with beginner-friendly features
-        that help exploratory data analysis and sellingprice prediction.
-    Inputs:
-        df (pd.DataFrame): Cleaned car_prices_clean DataFrame (18 columns).
-    Output:
-        pd.DataFrame: Copy of df containing 11 new columns (29 columns total).
-            Note: 'price_gap' and 'price_gap_pct' are ANALYSIS-ONLY because they
-            are calculated from the target column 'sellingprice'.
-    """
-    # Work on a copy so the caller's cleaned DataFrame stays unchanged
+def add_features(df):
+    """Add 11 new columns to the cleaned dataset (18 columns -> 29 columns)."""
     featured = df.copy()
 
-    # Ensure saledate is a UTC datetime before extracting calendar parts
+    # Make sure saledate is a real datetime so we can pull out year/month/day.
     if not pd.api.types.is_datetime64_any_dtype(featured["saledate"]):
         featured["saledate"] = pd.to_datetime(featured["saledate"], utc=True)
 
-    # 1. Extract sale year, month (1-12), and day of week (0=Monday, 6=Sunday)
+    # 1. Date parts: helps spot seasonal trends (e.g. prices by month or weekday).
     featured["sale_year"] = featured["saledate"].dt.year.astype(int)
     featured["sale_month"] = featured["saledate"].dt.month.astype(int)
     featured["sale_dayofweek"] = featured["saledate"].dt.dayofweek.astype(int)
 
-    # 2. Compute vehicle age at the time of sale (can be -1 for early next-year models)
+    # 2. Vehicle age at sale (can be -1 when next year's model sells early).
     featured["vehicle_age"] = (featured["sale_year"] - featured["year"]).astype(int)
 
-    # 3. Calculate average miles driven per year; clip age at 1 to avoid dividing by 0 or -1
+    # 3. Average miles driven per year.
+    #    We use clip(lower=1) so we never divide by 0 or -1 for brand-new cars.
     safe_age = featured["vehicle_age"].clip(lower=1)
     featured["mileage_per_year"] = (featured["odometer"] / safe_age).round(2)
 
-    # 4. Split odometer into four equal-sized groups using quartiles (25% of cars each)
+    # 4. Odometer band: split cars into 4 equal-sized mileage groups (25% each).
     featured["odometer_band"] = pd.qcut(
         featured["odometer"],
         q=4,
         labels=["low", "medium", "high", "very high"],
     ).astype(str)
 
-    # 5. Map condition scores into four ordered quality bands (poor to excellent)
+    # 5. Condition band: easy text label (poor / fair / good / excellent).
     featured["condition_band"] = create_condition_band(featured["condition"])
 
-    # 6. ANALYSIS-ONLY columns: compare actual sellingprice against MMR estimate
-    #    WARNING: Do NOT pass these two columns into a model predicting sellingprice!
+    # 6. ANALYSIS-ONLY price gap columns (compare actual price vs MMR estimate).
+    #    DO NOT use these two columns when training a model to predict sellingprice!
     featured["price_gap"] = featured["sellingprice"] - featured["mmr"]
     featured["price_gap_pct"] = ((featured["price_gap"] / featured["mmr"]) * 100).round(2)
 
-    # 7. Flag luxury/premium brands as 1 (yes) or 0 (no) after lowercasing safely
-    make_lower = featured["make"].astype(str).str.strip().str.lower()
-    featured["is_premium_brand"] = make_lower.isin(PREMIUM_BRANDS).astype(int)
+    # 7. Premium brand flag: 1 if make is in PREMIUM_BRANDS, otherwise 0.
+    make_clean = featured["make"].astype(str).str.strip().str.lower()
+    featured["is_premium_brand"] = make_clean.isin(PREMIUM_BRANDS).astype(int)
 
-    # 8. Count how many auction listings each seller has in the dataset
+    # 8. Seller sales count: how many total cars each seller listed.
     featured["seller_sales_count"] = (
         featured.groupby("seller")["seller"].transform("count").astype(int)
     )
@@ -124,18 +119,12 @@ def add_features(df):
     return featured
 
 
-def build_data_dictionary(df, output_path):
-    """Write a Markdown data dictionary describing every column in the featured dataset.
+# ==============================================================================
+# Data Dictionary Generator
+# ==============================================================================
 
-    Purpose: Document every column's name, data type, role, missing count, and
-        plain-English meaning so teammates know which columns are safe for modeling.
-    Inputs:
-        df (pd.DataFrame): Featured DataFrame returned by add_features(df).
-        output_path (Path or str): Destination path (reports/data_dictionary.md).
-    Output:
-        Path: Path to the saved Markdown file.
-    """
-    # Plain-English role and meaning for every column in car_prices_features.csv
+def build_data_dictionary(df, output_path):
+    """Save a simple Markdown table explaining every column in the dataset."""
     column_info = {
         "year": ("Feature", "Model year of the vehicle (e.g., 2012, 2015)."),
         "make": ("Feature", "Standardised manufacturer/brand name (lowercased, e.g., ford, mercedes-benz)."),
@@ -169,10 +158,8 @@ def build_data_dictionary(df, output_path):
     }
 
     out = Path(output_path)
-    # Create reports/ folder if it does not exist yet
     out.parent.mkdir(parents=True, exist_ok=True)
 
-    # Start the Markdown file with the required author header and overview
     lines = [
         "Author: Muhammed Aslaf | Role: Feature Engineering | Project: WheelDeal",
         "",
@@ -186,7 +173,6 @@ def build_data_dictionary(df, output_path):
         "|--------|------|------|--------------:|---------|",
     ]
 
-    # Add one row per column in exact DataFrame order
     for col in df.columns:
         dtype_str = str(df[col].dtype)
         role, meaning = column_info.get(col, ("Unclassified", "No description provided."))
